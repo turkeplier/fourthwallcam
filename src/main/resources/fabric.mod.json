@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "fourthwallcam",
+  "version": "${version}",
+  "name": "Fourth Wall Cam",
+  "description": "Tek tusla selfie/4. duvar kamera modu: HUD gizler, onden bakis, FOV ve mesafe ayari.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.fourthwallcam.FourthWallCamClient"]
+  },
+  "mixins": ["fourthwallcam.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

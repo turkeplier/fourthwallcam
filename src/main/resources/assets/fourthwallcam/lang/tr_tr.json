@@ -1,0 +1,8 @@
+{
+  "category.fourthwallcam": "Fourth Wall Cam",
+  "key.fourthwallcam.toggle": "Kamera modu ac/kapat",
+  "key.fourthwallcam.dist_up": "Kamera uzaklas",
+  "key.fourthwallcam.dist_down": "Kamera yaklas",
+  "key.fourthwallcam.fov_up": "FOV genislet",
+  "key.fourthwallcam.fov_down": "FOV daralt"
+}
