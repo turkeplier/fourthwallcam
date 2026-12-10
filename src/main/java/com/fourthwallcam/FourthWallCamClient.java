@@ -7,7 +7,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 public class FourthWallCamClient implements ClientModInitializer {
@@ -15,6 +17,14 @@ public class FourthWallCamClient implements ClientModInitializer {
     // Mixin tarafindan okunur
     public static boolean active = false;
     public static float distance = 1.8f;
+
+    // Sabitlenen kamera
+    public static boolean pinned = false;
+    public static double pinX;
+    public static double pinY;
+    public static double pinZ;
+    public static float pinYaw;
+    public static float pinPitch;
 
     private static int fov = 70;
 
@@ -24,6 +34,7 @@ public class FourthWallCamClient implements ClientModInitializer {
     private static int savedFov;
 
     private static KeyBinding toggleKey;
+    private static KeyBinding pinKey;
     private static KeyBinding distUpKey;
     private static KeyBinding distDownKey;
     private static KeyBinding fovUpKey;
@@ -32,6 +43,7 @@ public class FourthWallCamClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         toggleKey = register("key.fourthwallcam.toggle", GLFW.GLFW_KEY_V);
+        pinKey = register("Fourth Wall Cam: kamerayi sabitle/birak", GLFW.GLFW_KEY_B);
         distUpKey = register("key.fourthwallcam.dist_up", GLFW.GLFW_KEY_UP);
         distDownKey = register("key.fourthwallcam.dist_down", GLFW.GLFW_KEY_DOWN);
         fovUpKey = register("key.fourthwallcam.fov_up", GLFW.GLFW_KEY_RIGHT);
@@ -62,6 +74,17 @@ public class FourthWallCamClient implements ClientModInitializer {
             }
         }
 
+        while (pinKey.wasPressed()) {
+            if (!active) {
+                continue;
+            }
+            if (pinned) {
+                pinned = false;
+            } else {
+                pinCamera(client);
+            }
+        }
+
         if (!active) {
             return;
         }
@@ -82,6 +105,17 @@ public class FourthWallCamClient implements ClientModInitializer {
         client.options.getFov().setValue(fov);
     }
 
+    private static void pinCamera(MinecraftClient client) {
+        Camera camera = client.gameRenderer.getCamera();
+        Vec3d pos = camera.getPos();
+        pinX = pos.x;
+        pinY = pos.y;
+        pinZ = pos.z;
+        pinYaw = camera.getYaw();
+        pinPitch = camera.getPitch();
+        pinned = true;
+    }
+
     private static void activate(MinecraftClient client) {
         GameOptions options = client.options;
         savedHud = options.hudHidden;
@@ -91,6 +125,7 @@ public class FourthWallCamClient implements ClientModInitializer {
         options.hudHidden = true;
         options.setPerspective(Perspective.THIRD_PERSON_FRONT);
         options.getFov().setValue(fov);
+        pinned = false;
         active = true;
     }
 
@@ -99,6 +134,7 @@ public class FourthWallCamClient implements ClientModInitializer {
         options.hudHidden = savedHud;
         options.setPerspective(savedPerspective);
         options.getFov().setValue(savedFov);
+        pinned = false;
         active = false;
     }
 }
