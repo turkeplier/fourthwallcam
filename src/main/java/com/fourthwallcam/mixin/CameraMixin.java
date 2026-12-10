@@ -18,8 +18,7 @@ public abstract class CameraMixin {
     @Shadow
     protected abstract void setRotation(float yaw, float pitch);
 
-    // Ucuncu sahis kamerasinin mesafesini (normalde 4 blok) kendi degerimizle degistirir.
-    // require = 0: hedef bulunamazsa oyun cokmesin, sadece mesafe ayari calismasin.
+    // Sadece ikinci goruntu cizilirken: kamera mesafesi (otomatik selfie modu icin).
     @ModifyArg(
             method = "update",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;clipToSpace(D)D"),
@@ -27,18 +26,18 @@ public abstract class CameraMixin {
             require = 0
     )
     private double fourthwallcam$distance(double original) {
-        if (FourthWallCamClient.active) {
+        if (FourthWallCamClient.secondary) {
             return FourthWallCamClient.distance;
         }
         return original;
     }
 
-    // Kamera sabitlendiyse konumu ve acisi kayitli degerlere cevirir.
+    // Sadece ikinci goruntu cizilirken: yerlestirilmis kameranin konumu ve acisi.
     @Inject(method = "update", at = @At("TAIL"), require = 0)
-    private void fourthwallcam$pin(CallbackInfo ci) {
-        if (FourthWallCamClient.active && FourthWallCamClient.pinned) {
-            this.setRotation(FourthWallCamClient.pinYaw, FourthWallCamClient.pinPitch);
-            this.setPos(FourthWallCamClient.pinX, FourthWallCamClient.pinY, FourthWallCamClient.pinZ);
+    private void fourthwallcam$pose(CallbackInfo ci) {
+        if (FourthWallCamClient.secondary && FourthWallCamClient.placed) {
+            this.setRotation(FourthWallCamClient.camYaw, FourthWallCamClient.camPitch);
+            this.setPos(FourthWallCamClient.camX, FourthWallCamClient.camY, FourthWallCamClient.camZ);
         }
     }
 }

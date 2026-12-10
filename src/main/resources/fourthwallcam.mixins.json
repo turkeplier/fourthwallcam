@@ -3,7 +3,8 @@
   "package": "com.fourthwallcam.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "CameraMixin"
+    "CameraMixin",
+    "GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

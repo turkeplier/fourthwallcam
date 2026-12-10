@@ -4,37 +4,37 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.GameOptions;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 public class FourthWallCamClient implements ClientModInitializer {
 
-    // Mixin tarafindan okunur
-    public static boolean active = false;
-    public static float distance = 1.8f;
+    // Yayin acik mi
+    public static boolean streaming = false;
 
-    // Sabitlenen kamera
-    public static boolean pinned = false;
-    public static double pinX;
-    public static double pinY;
-    public static double pinZ;
-    public static float pinYaw;
-    public static float pinPitch;
+    // Sadece ikinci goruntu cizilirken true (mixin'ler okur)
+    public static boolean secondary = false;
 
-    private static int fov = 70;
+    // Kamera ayarlari
+    public static float distance = 2.0f;
+    public static int camFov = 70;
 
-    // Kamera modu kapaninca geri yuklenecek ayarlar
-    private static boolean savedHud;
-    private static Perspective savedPerspective;
-    private static int savedFov;
+    // Yerlestirilmis kamera
+    public static boolean placed = false;
+    public static double camX;
+    public static double camY;
+    public static double camZ;
+    public static float camYaw;
+    public static float camPitch;
 
     private static KeyBinding toggleKey;
-    private static KeyBinding pinKey;
+    private static KeyBinding placeKey;
+    private static KeyBinding frontKey;
+    private static KeyBinding releaseKey;
     private static KeyBinding distUpKey;
     private static KeyBinding distDownKey;
     private static KeyBinding fovUpKey;
@@ -43,7 +43,9 @@ public class FourthWallCamClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         toggleKey = register("key.fourthwallcam.toggle", GLFW.GLFW_KEY_V);
-        pinKey = register("Fourth Wall Cam: kamerayi sabitle/birak", GLFW.GLFW_KEY_B);
+        placeKey = register("key.fourthwallcam.place", GLFW.GLFW_KEY_B);
+        frontKey = register("key.fourthwallcam.front", GLFW.GLFW_KEY_N);
+        releaseKey = register("key.fourthwallcam.release", GLFW.GLFW_KEY_G);
         distUpKey = register("key.fourthwallcam.dist_up", GLFW.GLFW_KEY_UP);
         distDownKey = register("key.fourthwallcam.dist_down", GLFW.GLFW_KEY_DOWN);
         fovUpKey = register("key.fourthwallcam.fov_up", GLFW.GLFW_KEY_RIGHT);
@@ -57,36 +59,61 @@ public class FourthWallCamClient implements ClientModInitializer {
                 new KeyBinding(name, InputUtil.Type.KEYSYM, key, "category.fourthwallcam"));
     }
 
+    private static void msg(MinecraftClient client, String text) {
+        if (client.player != null) {
+            client.player.sendMessage(Text.literal(text), true);
+        }
+    }
+
     private static void onTick(MinecraftClient client) {
-        // Dunyadan cikildiysa ayarlari geri yukle
-        if (client.player == null || client.world == null) {
-            if (active) {
-                deactivate(client);
-            }
-            return;
-        }
-
         while (toggleKey.wasPressed()) {
-            if (active) {
-                deactivate(client);
+            streaming = !streaming;
+            if (streaming) {
+                CamStream.reset();
+                CamStream.startServer();
+                msg(client, "Fourth Wall Cam ACIK - OBS adresi: http://127.0.0.1:" + CamStream.PORT + "/");
             } else {
-                activate(client);
+                msg(client, "Fourth Wall Cam KAPALI");
             }
         }
 
-        while (pinKey.wasPressed()) {
-            if (!active) {
-                continue;
-            }
-            if (pinned) {
-                pinned = false;
-            } else {
-                pinCamera(client);
-            }
+        String err = CamStream.lastError;
+        if (err != null) {
+            CamStream.lastError = null;
+            msg(client, err);
         }
 
-        if (!active) {
+        ClientPlayerEntity player = client.player;
+        if (player == null) {
             return;
+        }
+
+        while (placeKey.wasPressed()) {
+            Vec3d eye = player.getEyePos();
+            camX = eye.x;
+            camY = eye.y;
+            camZ = eye.z;
+            camYaw = player.getYaw();
+            camPitch = player.getPitch();
+            placed = true;
+            msg(client, "Kamera bulundugun yere, baktigin yone yerlestirildi");
+        }
+
+        while (frontKey.wasPressed()) {
+            Vec3d eye = player.getEyePos();
+            Vec3d look = player.getRotationVec(1.0f);
+            camX = eye.x + look.x * distance;
+            camY = eye.y + look.y * distance;
+            camZ = eye.z + look.z * distance;
+            camYaw = player.getYaw() + 180.0f;
+            camPitch = -player.getPitch();
+            placed = true;
+            msg(client, "Kamera onune yerlestirildi, sana bakiyor");
+        }
+
+        while (releaseKey.wasPressed()) {
+            placed = false;
+            msg(client, "Kamera serbest: seni takip ediyor");
         }
 
         if (distUpKey.isPressed()) {
@@ -96,45 +123,10 @@ public class FourthWallCamClient implements ClientModInitializer {
             distance = Math.max(0.6f, distance - 0.04f);
         }
         if (fovUpKey.isPressed()) {
-            fov = Math.min(110, fov + 1);
+            camFov = Math.min(110, camFov + 1);
         }
         if (fovDownKey.isPressed()) {
-            fov = Math.max(30, fov - 1);
+            camFov = Math.max(30, camFov - 1);
         }
-
-        client.options.getFov().setValue(fov);
-    }
-
-    private static void pinCamera(MinecraftClient client) {
-        Camera camera = client.gameRenderer.getCamera();
-        Vec3d pos = camera.getPos();
-        pinX = pos.x;
-        pinY = pos.y;
-        pinZ = pos.z;
-        pinYaw = camera.getYaw();
-        pinPitch = camera.getPitch();
-        pinned = true;
-    }
-
-    private static void activate(MinecraftClient client) {
-        GameOptions options = client.options;
-        savedHud = options.hudHidden;
-        savedPerspective = options.getPerspective();
-        savedFov = options.getFov().getValue();
-
-        options.hudHidden = true;
-        options.setPerspective(Perspective.THIRD_PERSON_FRONT);
-        options.getFov().setValue(fov);
-        pinned = false;
-        active = true;
-    }
-
-    private static void deactivate(MinecraftClient client) {
-        GameOptions options = client.options;
-        options.hudHidden = savedHud;
-        options.setPerspective(savedPerspective);
-        options.getFov().setValue(savedFov);
-        pinned = false;
-        active = false;
     }
 }

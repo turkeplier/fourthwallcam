@@ -1,8 +1,11 @@
 {
   "category.fourthwallcam": "Fourth Wall Cam",
-  "key.fourthwallcam.toggle": "Camera mode on/off",
-  "key.fourthwallcam.dist_up": "Camera farther",
-  "key.fourthwallcam.dist_down": "Camera closer",
-  "key.fourthwallcam.fov_up": "FOV wider",
-  "key.fourthwallcam.fov_down": "FOV narrower"
+  "key.fourthwallcam.toggle": "Stream on/off",
+  "key.fourthwallcam.place": "Place camera here (my position and direction)",
+  "key.fourthwallcam.front": "Place camera in front, facing me",
+  "key.fourthwallcam.release": "Release camera (auto follow)",
+  "key.fourthwallcam.dist_up": "Camera distance farther",
+  "key.fourthwallcam.dist_down": "Camera distance closer",
+  "key.fourthwallcam.fov_up": "Camera FOV wider",
+  "key.fourthwallcam.fov_down": "Camera FOV narrower"
 }

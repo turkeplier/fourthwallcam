@@ -1,8 +1,11 @@
 {
   "category.fourthwallcam": "Fourth Wall Cam",
-  "key.fourthwallcam.toggle": "Kamera modu ac/kapat",
-  "key.fourthwallcam.dist_up": "Kamera uzaklas",
-  "key.fourthwallcam.dist_down": "Kamera yaklas",
-  "key.fourthwallcam.fov_up": "FOV genislet",
-  "key.fourthwallcam.fov_down": "FOV daralt"
+  "key.fourthwallcam.toggle": "Yayin ac/kapat",
+  "key.fourthwallcam.place": "Kamerayi buraya koy (konumum ve yonum)",
+  "key.fourthwallcam.front": "Kamerayi onume koy, bana baksin",
+  "key.fourthwallcam.release": "Kamerayi birak (otomatik takip)",
+  "key.fourthwallcam.dist_up": "Kamera mesafesi uzak",
+  "key.fourthwallcam.dist_down": "Kamera mesafesi yakin",
+  "key.fourthwallcam.fov_up": "Kamera FOV genis",
+  "key.fourthwallcam.fov_down": "Kamera FOV dar"
 }
